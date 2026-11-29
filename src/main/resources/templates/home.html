@@ -29,6 +29,7 @@
 
         header {
             background: var(--surface);
+            border-top: none;
             border-bottom: 1px solid var(--border);
             padding: 16px 0;
         }
@@ -46,6 +47,11 @@
             text-decoration: none;
         }
 
+        nav {
+            display: flex;
+            align-items: center;
+        }
+
         nav a {
             color: var(--text-secondary);
             text-decoration: none;
@@ -53,6 +59,18 @@
         }
 
         nav a:hover { color: var(--primary); }
+
+        .logout-form { display: inline; margin-left: 24px; }
+        .logout-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .logout-btn:hover { border-color: var(--primary); color: var(--primary); }
 
         main { padding: 24px 0; min-height: calc(100vh - 140px); }
 
@@ -169,6 +187,9 @@
                 <a href="/">ホーム</a>
                 <a href="/items/new">アイテム登録</a>
                 <a href="/discovery">発見</a>
+                <form th:action="@{/logout}" method="post" class="logout-form">
+                    <button type="submit" class="logout-btn">ログアウト</button>
+                </form>
             </nav>
         </div>
     </header>
@@ -201,7 +222,7 @@
                     </div>
                     <img th:if="${!#lists.isEmpty(item.photoUrls)}"
                          th:src="${item.photoUrls[0]}"
-                         alt=""
+                         th:alt="${item.name}"
                          class="item-image">
                     <div class="item-content">
                         <h3 class="item-name" th:text="${item.name}">アイテム名</h3>
@@ -217,7 +238,7 @@
 
     <footer>
         <div class="container">
-            <p>暮らしの棚 © 2024</p>
+            <p>暮らしの棚 © 2026</p>
         </div>
     </footer>
 </body>

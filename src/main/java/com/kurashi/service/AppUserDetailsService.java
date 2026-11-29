@@ -20,7 +20,10 @@ public class AppUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(username)
+        if (username == null || username.isBlank()) {
+            throw new UsernameNotFoundException("Username is empty");
+        }
+        User user = userRepository.findByEmailIgnoreCase(username.trim())
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
         List<GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
         return new org.springframework.security.core.userdetails.User(user.getEmail(), user.getPassword(), authorities);

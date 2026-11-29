@@ -8,11 +8,11 @@
 		<version>3.3.5</version>
 		<relativePath/>
 	</parent>
-	<groupId>com.example</groupId>
-	<artifactId>demo</artifactId>
+	<groupId>com.kurashi</groupId>
+	<artifactId>kurashi-no-tana</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>kurashi_no_tana</name>
-	<description>Demo project for Spring Boot</description>
+	<name>kurashi-no-tana</name>
+	<description>暮らしの棚 - 器や暮らしの道具を記録・振り返るWebアプリケーション</description>
 
 	<properties>
 		<java.version>17</java.version>

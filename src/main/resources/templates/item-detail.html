@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
     <title th:text="${item.name + ' - 暮らしの棚'}">アイテム詳細</title>
     <style>
         :root {
@@ -26,7 +28,20 @@
         header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; }
         .header-content { display: flex; justify-content: space-between; align-items: center; }
         .logo { font-size: 24px; font-weight: bold; color: var(--primary); text-decoration: none; }
+        nav { display: flex; align-items: center; }
         nav a { color: var(--text-secondary); text-decoration: none; margin-left: 24px; }
+        nav a:hover { color: var(--primary); }
+        .logout-form { display: inline; margin-left: 24px; }
+        .logout-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .logout-btn:hover { border-color: var(--primary); color: var(--primary); }
         main { padding: 24px 0; }
         .detail-container { max-width: 800px; margin: 0 auto; }
         .back-link { color: var(--text-secondary); text-decoration: none; margin-bottom: 24px; display: inline-block; }
@@ -43,15 +58,15 @@
         .info-row { display: flex; padding: 16px 0; border-bottom: 1px solid var(--border); }
         .info-row:last-child { border-bottom: none; }
         .info-label { width: 120px; color: var(--text-secondary); }
-        .info-value { flex: 1; }
+        .info-value { flex: 1; white-space: pre-wrap; }
         .usage-section { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
         .section-title { font-size: 20px; margin-bottom: 20px; }
         .stat-value { font-size: 32px; font-weight: bold; color: var(--primary); }
         .stat-label { color: var(--text-secondary); font-size: 14px; }
         .scene-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-        .scene-option { padding: 8px 16px; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; }
+        .scene-option { padding: 8px 16px; border: 1px solid var(--border); border-radius: 20px; cursor: pointer; user-select: none; }
         .scene-option.selected { background: var(--primary); border-color: var(--primary); color: white; }
-        .usage-log-item { padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; }
+        .usage-log-item { padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
         .usage-scene { background: var(--secondary); padding: 2px 8px; border-radius: 4px; font-size: 12px; }
         .usage-date { color: var(--text-secondary); font-size: 14px; }
         .empty-logs { text-align: center; padding: 24px; color: var(--text-secondary); }
@@ -68,6 +83,9 @@
                 <a href="/">ホーム</a>
                 <a href="/items/new">アイテム登録</a>
                 <a href="/discovery">発見</a>
+                <form th:action="@{/logout}" method="post" class="logout-form">
+                    <button type="submit" class="logout-btn">ログアウト</button>
+                </form>
             </nav>
         </div>
     </header>
@@ -83,31 +101,31 @@
                 </div>
                 <div class="item-actions">
                     <a th:href="@{/items/{id}/edit(id=${item.id})}" class="btn btn-secondary">編集</a>
-                    <button class="btn btn-secondary" onclick="deleteItem()">削除</button>
+                    <button type="button" class="btn btn-secondary" onclick="deleteItem()">削除</button>
                 </div>
             </div>
 
             <div th:if="${#lists.isEmpty(item.photoUrls)}" class="no-image">No Image</div>
-            <img th:if="${!#lists.isEmpty(item.photoUrls)}" th:src="${item.photoUrls[0]}" class="main-image">
+            <img th:if="${!#lists.isEmpty(item.photoUrls)}" th:src="${item.photoUrls[0]}" th:alt="${item.name}" class="main-image">
 
             <div th:if="${!#lists.isEmpty(item.photoUrls) && item.photoUrls.size() > 1}" class="image-gallery">
-                <img th:each="photoUrl : ${item.photoUrls}" th:src="${photoUrl}" class="gallery-image" :onclick="showImage(this.src)">
+                <img th:each="photoUrl : ${item.photoUrls}" th:src="${photoUrl}" th:alt="${item.name}" class="gallery-image" onclick="showImage(this.src)">
             </div>
 
             <div class="info-section">
-                <div class="info-row" th:if="${item.salesLocation}">
+                <div class="info-row" th:if="${!#strings.isEmpty(item.salesLocation)}">
                     <div class="info-label">販売地</div>
                     <div class="info-value" th:text="${item.salesLocation}">販売地</div>
                 </div>
-                <div class="info-row" th:if="${item.price}">
+                <div class="info-row" th:if="${item.price != null}">
                     <div class="info-label">値段</div>
                     <div class="info-value" th:text="${item.price + '円'}">1000円</div>
                 </div>
-                <div class="info-row" th:if="${item.maker}">
+                <div class="info-row" th:if="${!#strings.isEmpty(item.maker)}">
                     <div class="info-label">窯元</div>
                     <div class="info-value" th:text="${item.maker}">窯元名</div>
                 </div>
-                <div class="info-row" th:if="${item.memo}">
+                <div class="info-row" th:if="${!#strings.isEmpty(item.memo)}">
                     <div class="info-label">メモ</div>
                     <div class="info-value" th:text="${item.memo}">メモ</div>
                 </div>
@@ -124,7 +142,7 @@
                     <div class="stat-label">合計使用回数</div>
                 </div>
 
-                <p style="color: var(--text-secondary); margin-bottom: 8px;">使用シーンを選択:</p>
+                <p style="color: var(--text-secondary); margin-bottom: 8px;">使用シーンを選択（任意）:</p>
                 <div class="scene-options">
                     <span class="scene-option" data-scene="朝食">朝食</span>
                     <span class="scene-option" data-scene="昼食">昼食</span>
@@ -132,11 +150,12 @@
                     <span class="scene-option" data-scene="来客">来客</span>
                     <span class="scene-option" data-scene="飾り">飾り</span>
                 </div>
-                <button class="btn btn-success" onclick="recordUsage()">今日使った</button>
+                <button type="button" class="btn btn-success" onclick="recordUsage()">今日使った</button>
 
                 <div th:if="${!#lists.isEmpty(usageLogs)}" style="margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px;">
                     <div th:each="log : ${usageLogs}" class="usage-log-item">
-                        <span th:if="${log.usageScene}" class="usage-scene" th:text="${log.usageScene}">シーン</span>
+                        <span th:if="${!#strings.isEmpty(log.usageScene)}" class="usage-scene" th:text="${log.usageScene}">シーン</span>
+                        <span th:if="${#strings.isEmpty(log.usageScene)}" style="color: var(--text-secondary); font-size: 13px;">記録</span>
                         <span class="usage-date" th:text="${#temporals.format(log.usedAt, 'yyyy/M/d HH:mm')}">2024/1/1 12:00</span>
                     </div>
                 </div>
@@ -149,37 +168,69 @@
         const itemId = [[${item.id}]];
         let selectedScene = null;
 
+        function getCsrfHeaders() {
+            const token = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
+            const header = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content');
+            return (token && header) ? { [header]: token } : {};
+        }
+
         document.querySelectorAll('.scene-option').forEach(el => {
             el.addEventListener('click', function() {
-                document.querySelectorAll('.scene-option').forEach(e => e.classList.remove('selected'));
-                this.classList.add('selected');
-                selectedScene = this.dataset.scene;
+                if (selectedScene === this.dataset.scene) {
+                    this.classList.remove('selected');
+                    selectedScene = null;
+                } else {
+                    document.querySelectorAll('.scene-option').forEach(e => e.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedScene = this.dataset.scene;
+                }
             });
         });
 
         function showImage(src) {
-            document.querySelector('.main-image').src = src;
+            const mainImg = document.querySelector('.main-image');
+            if (mainImg) {
+                mainImg.src = src;
+            }
         }
 
         async function recordUsage() {
             try {
                 const response = await fetch('/api/usage-logs', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...getCsrfHeaders()
+                    },
                     body: JSON.stringify({ itemId: itemId, usageScene: selectedScene })
                 });
-                if (response.ok) location.reload();
-                else alert('記録に失敗しました');
-            } catch (error) { alert('エラーが発生しました'); }
+                if (response.ok) {
+                    location.reload();
+                } else {
+                    alert('記録に失敗しました');
+                }
+            } catch (error) {
+                alert('エラーが発生しました');
+            }
         }
 
         async function deleteItem() {
             if (!confirm('このアイテムを削除しますか？')) return;
             try {
-                const response = await fetch('/api/items/' + itemId, { method: 'DELETE' });
-                if (response.ok) window.location.href = '/';
-                else alert('削除に失敗しました');
-            } catch (error) { alert('エラーが発生しました'); }
+                const response = await fetch('/api/items/' + itemId, {
+                    method: 'DELETE',
+                    headers: {
+                        ...getCsrfHeaders()
+                    }
+                });
+                if (response.ok) {
+                    window.location.href = '/';
+                } else {
+                    alert('削除に失敗しました');
+                }
+            } catch (error) {
+                alert('エラーが発生しました');
+            }
         }
     </script>
 </body>

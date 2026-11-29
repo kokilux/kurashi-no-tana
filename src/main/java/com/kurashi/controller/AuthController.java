@@ -1,12 +1,16 @@
 package com.kurashi.controller;
 
+import com.kurashi.dto.RegisterRequest;
+import com.kurashi.exception.DuplicateEmailException;
 import com.kurashi.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -27,20 +31,35 @@ public class AuthController {
 
     @PostMapping("/register")
     public String register(
-            @RequestParam String name,
-            @RequestParam String email,
-            @RequestParam String password,
+            @Valid @ModelAttribute RegisterRequest request,
+            BindingResult bindingResult,
             Model model,
             RedirectAttributes redirectAttributes
     ) {
+        if (bindingResult.hasErrors()) {
+            String message = bindingResult.getFieldErrors().stream()
+                    .findFirst()
+                    .map(err -> err.getDefaultMessage())
+                    .orElse("入力内容を確認してください。");
+            model.addAttribute("error", message);
+            model.addAttribute("name", request.getName());
+            model.addAttribute("email", request.getEmail());
+            return "register";
+        }
+
         try {
-            userService.register(name, email, password);
+            userService.register(request.getName(), request.getEmail(), request.getPassword());
             redirectAttributes.addFlashAttribute("registered", true);
             return "redirect:/login";
-        } catch (IllegalArgumentException e) {
+        } catch (DuplicateEmailException e) {
             model.addAttribute("error", "このメールアドレスは既に登録されています。");
-            model.addAttribute("name", name);
-            model.addAttribute("email", email);
+            model.addAttribute("name", request.getName());
+            model.addAttribute("email", request.getEmail());
+            return "register";
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("name", request.getName());
+            model.addAttribute("email", request.getEmail());
             return "register";
         }
     }

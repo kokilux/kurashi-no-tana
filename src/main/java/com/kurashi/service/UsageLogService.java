@@ -26,18 +26,23 @@ public class UsageLogService {
 
     @Transactional
     public UsageLog createUsageLog(Long userId, UsageLogCreateRequest request) {
-        itemService.getUserItemById(userId, request.getItemId())
-                .orElseThrow(() -> new RuntimeException("Item not found: " + request.getItemId()));
+        String scene = request.getUsageScene();
+        if (scene != null) {
+            scene = scene.trim();
+            if (scene.isEmpty()) {
+                scene = null;
+            }
+        }
+
+        // Atomically verifies ownership and increments usage_count in one SQL UPDATE
+        itemService.incrementUsageCount(userId, request.getItemId());
 
         UsageLog log = UsageLog.builder()
                 .itemId(request.getItemId())
                 .userId(userId)
-                .usageScene(request.getUsageScene())
+                .usageScene(scene)
                 .build();
 
-        UsageLog savedLog = usageLogRepository.save(log);
-        itemService.incrementUsageCount(userId, request.getItemId());
-
-        return savedLog;
+        return usageLogRepository.save(log);
     }
 }
