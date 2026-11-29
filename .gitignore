@@ -4,6 +4,17 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Runtime & Test Uploads ###
+uploads/
+test-uploads/
+
+### Environment & OS ###
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
 ### STS ###
 .apt_generated
 .classpath

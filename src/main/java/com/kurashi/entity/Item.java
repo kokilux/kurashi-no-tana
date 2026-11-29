@@ -2,6 +2,7 @@ package com.kurashi.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -16,7 +17,7 @@ public class Item {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(name = "user_id", nullable = false)
     private Long userId;
 
     @Column(nullable = false, length = 255)
@@ -25,7 +26,7 @@ public class Item {
     @Column(nullable = false, length = 100)
     private String category;
 
-    @Column(length = 100)
+    @Column(name = "sales_location", length = 100)
     private String salesLocation;  // 販売地
 
     @Column
@@ -37,28 +38,35 @@ public class Item {
     @Column(columnDefinition = "TEXT")
     private String memo;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(name = "photo_urls", columnDefinition = "TEXT")
     private String photoUrls;
 
-    @Column(nullable = false)
+    @Column(name = "usage_count", nullable = false)
     @Builder.Default
     private Integer usageCount = 0;
 
-    @Column(nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(nullable = false)
+    @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "userId", insertable = false, updatable = false)
+    @JoinColumn(name = "user_id", insertable = false, updatable = false)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private User user;
 
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
-        createdAt = now;
+        if (createdAt == null) {
+            createdAt = now;
+        }
         updatedAt = now;
+        if (usageCount == null) {
+            usageCount = 0;
+        }
     }
 
     @PreUpdate

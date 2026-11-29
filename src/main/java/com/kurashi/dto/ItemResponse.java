@@ -1,9 +1,9 @@
 package com.kurashi.dto;
 
-import com.kurashi.entity.Item;
-import lombok.Data;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kurashi.entity.Item;
+import lombok.Data;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -26,6 +26,21 @@ public class ItemResponse {
 
     private static final ObjectMapper objectMapper = new ObjectMapper();
 
+    public static List<String> parsePhotoUrls(String photoUrlsJson) {
+        if (photoUrlsJson == null || photoUrlsJson.isBlank()) {
+            return Collections.emptyList();
+        }
+        try {
+            List<String> urls = objectMapper.readValue(
+                    photoUrlsJson,
+                    new TypeReference<List<String>>() {}
+            );
+            return urls != null ? urls : Collections.emptyList();
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
+    }
+
     public static ItemResponse fromEntity(Item item) {
         ItemResponse response = new ItemResponse();
         response.setId(item.getId());
@@ -39,20 +54,7 @@ public class ItemResponse {
         response.setUsageCount(item.getUsageCount());
         response.setCreatedAt(item.getCreatedAt());
         response.setUpdatedAt(item.getUpdatedAt());
-
-        if (item.getPhotoUrls() != null && !item.getPhotoUrls().isEmpty()) {
-            try {
-                response.setPhotoUrls(objectMapper.readValue(
-                    item.getPhotoUrls(),
-                    new TypeReference<List<String>>() {}
-                ));
-            } catch (Exception e) {
-                response.setPhotoUrls(Collections.emptyList());
-            }
-        } else {
-            response.setPhotoUrls(Collections.emptyList());
-        }
-
+        response.setPhotoUrls(parsePhotoUrls(item.getPhotoUrls()));
         return response;
     }
 }
