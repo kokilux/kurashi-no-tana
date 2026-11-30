@@ -4,13 +4,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { apiHeaders } from "@/lib/client-image";
+import type { StorageMode } from "@/lib/storage";
 
 interface LoginFormProps {
   registered?: boolean;
   loggedOut?: boolean;
+  storageMode?: StorageMode;
+  showDemoShortcut?: boolean;
 }
 
-export function LoginForm({ registered, loggedOut }: LoginFormProps) {
+export function LoginForm({
+  registered,
+  loggedOut,
+  storageMode,
+  showDemoShortcut = true,
+}: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,18 +58,42 @@ export function LoginForm({ registered, loggedOut }: LoginFormProps) {
     setPassword("password123");
   }
 
+  const isNotion = storageMode === "notion";
+
   return (
     <div className="auth-wrapper">
       <div className="auth-card">
         <div
           style={{
-            color: "var(--primary)",
-            fontWeight: 700,
-            fontSize: "14px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
             marginBottom: "4px",
           }}
         >
-          暮らしの棚
+          <span
+            style={{
+              color: "var(--primary)",
+              fontWeight: 700,
+              fontSize: "14px",
+            }}
+          >
+            暮らしの棚
+          </span>
+          {isNotion && (
+            <span
+              style={{
+                fontSize: "11px",
+                background: "var(--surface)",
+                border: "1px solid var(--border)",
+                padding: "2px 8px",
+                borderRadius: "999px",
+                color: "var(--text-secondary)",
+              }}
+            >
+              Notion DB 連携
+            </span>
+          )}
         </div>
         <h1>ログイン</h1>
 
@@ -106,35 +138,45 @@ export function LoginForm({ registered, loggedOut }: LoginFormProps) {
           </button>
         </form>
 
-        <div
-          style={{
-            marginTop: "16px",
-            paddingTop: "16px",
-            borderTop: "1px solid var(--border)",
-            display: "flex",
-            flexDirection: "column",
-            gap: "10px",
-            fontSize: "14px",
-          }}
-        >
-          <button
-            type="button"
-            className="btn btn-outline"
-            style={{ width: "100%", fontSize: "13px" }}
-            onClick={fillDemoCredentials}
+        {(showDemoShortcut || !isNotion) && (
+          <div
+            style={{
+              marginTop: "16px",
+              paddingTop: "16px",
+              borderTop: "1px solid var(--border)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              fontSize: "14px",
+            }}
           >
-            デモアカウント（84件データ入り）を入力
-          </button>
-          <p style={{ textAlign: "center", color: "var(--text-secondary)" }}>
-            アカウントをお持ちでない方は{" "}
-            <Link
-              href="/register"
-              style={{ color: "var(--primary)", fontWeight: 600 }}
-            >
-              新規登録はこちら
-            </Link>
-          </p>
-        </div>
+            {showDemoShortcut && (
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ width: "100%", fontSize: "13px" }}
+                onClick={fillDemoCredentials}
+              >
+                {isNotion
+                  ? "初期ログイン情報を入力"
+                  : "デモアカウント（84件データ入り）を入力"}
+              </button>
+            )}
+            {!isNotion && (
+              <p
+                style={{ textAlign: "center", color: "var(--text-secondary)" }}
+              >
+                アカウントをお持ちでない方は{" "}
+                <Link
+                  href="/register"
+                  style={{ color: "var(--primary)", fontWeight: 600 }}
+                >
+                  新規登録はこちら
+                </Link>
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const user = await requirePageUser();
+  const storageMode = getStorageMode();
   const [items, categories] = await Promise.all([
     listUserItems(user.id),
     getUserCategories(user.id),
@@ -15,12 +16,13 @@ export default async function HomePage() {
 
   return (
     <>
-      <AppHeader user={user} storageMode={getStorageMode()} />
+      <AppHeader user={user} storageMode={storageMode} />
       <main className="main-area container">
         <ShelfView
           items={items}
           categories={categories}
           selectedCategory="all"
+          storageMode={storageMode}
         />
       </main>
       <footer className="site-footer">

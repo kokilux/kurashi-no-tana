@@ -46,6 +46,9 @@ export function ItemDetailClient({ item, usageLogs }: ItemDetailClientProps) {
   const [recording, setRecording] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  const displayTags =
+    item.tags && item.tags.length > 0 ? item.tags : [item.category];
+
   async function handleRecordUsage() {
     setRecording(true);
     try {
@@ -72,7 +75,13 @@ export function ItemDetailClient({ item, usageLogs }: ItemDetailClientProps) {
   }
 
   async function handleDelete() {
-    if (!confirm("このアイテムを削除しますか？（使用履歴と画像も削除されます）")) {
+    if (
+      !confirm(
+        item.notionUrl
+          ? "このアイテムを削除（Notion側ではゴミ箱へ移動）しますか？"
+          : "このアイテムを削除しますか？（使用履歴と画像も削除されます）"
+      )
+    ) {
       return;
     }
     setDeleting(true);
@@ -113,22 +122,51 @@ export function ItemDetailClient({ item, usageLogs }: ItemDetailClientProps) {
       >
         <div>
           <h1 style={{ fontSize: "30px", marginBottom: "8px" }}>{item.name}</h1>
-          <Link
-            href={`/category/${encodeURIComponent(item.category)}`}
-            style={{
-              background: "var(--surface)",
-              padding: "5px 12px",
-              borderRadius: "6px",
-              color: "var(--text-secondary)",
-              textDecoration: "none",
-              fontSize: "14px",
-            }}
-          >
-            {item.category}
-          </Link>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            {displayTags.map((tag) => (
+              <Link
+                key={tag}
+                href={`/category/${encodeURIComponent(tag)}`}
+                style={{
+                  background: "var(--surface)",
+                  padding: "5px 12px",
+                  borderRadius: "6px",
+                  color: "var(--text-secondary)",
+                  textDecoration: "none",
+                  fontSize: "14px",
+                }}
+              >
+                {tag}
+              </Link>
+            ))}
+            {item.isSelectShop && (
+              <span
+                style={{
+                  background: "rgba(139, 94, 60, 0.12)",
+                  color: "var(--primary)",
+                  padding: "5px 12px",
+                  borderRadius: "6px",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                }}
+              >
+                セレクトショップ
+              </span>
+            )}
+          </div>
         </div>
 
-        <div style={{ display: "flex", gap: "10px" }}>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          {item.notionUrl && (
+            <a
+              href={item.notionUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline"
+            >
+              Notionで開く ↗
+            </a>
+          )}
           <Link href={`/items/${item.id}/edit`} className="btn btn-secondary">
             編集
           </Link>
@@ -186,10 +224,41 @@ export function ItemDetailClient({ item, usageLogs }: ItemDetailClientProps) {
             <div className="info-value">{item.maker}</div>
           </div>
         )}
+        {item.purchaseDate && (
+          <div className="info-row">
+            <div className="info-label">日付（Date）</div>
+            <div className="info-value">
+              {formatJapaneseDate(item.purchaseDate)}
+            </div>
+          </div>
+        )}
+        {item.giftInfo && (
+          <div className="info-row">
+            <div className="info-label">プレゼント</div>
+            <div className="info-value">{item.giftInfo}</div>
+          </div>
+        )}
+        {item.relatedUrl && (
+          <div className="info-row">
+            <div className="info-label">関連リンク</div>
+            <div className="info-value">
+              <a
+                href={item.relatedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "var(--primary)", wordBreak: "break-all" }}
+              >
+                {item.relatedUrl} ↗
+              </a>
+            </div>
+          </div>
+        )}
         {item.memo && (
           <div className="info-row">
             <div className="info-label">メモ</div>
-            <div className="info-value">{item.memo}</div>
+            <div className="info-value" style={{ whiteSpace: "pre-wrap" }}>
+              {item.memo}
+            </div>
           </div>
         )}
         <div className="info-row">

@@ -3,9 +3,11 @@ import { handleApiError, requireApiUser } from "@/lib/auth";
 import { deleteItem, getUserItemById, updateItem } from "@/lib/service";
 import { BadRequestError, type ItemUpdateInput, NotFoundError } from "@/lib/types";
 
-function parseId(raw: string): number {
-  const id = Number(raw);
-  if (!Number.isInteger(id) || id <= 0) {
+const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
+
+function parseItemId(raw: string): string {
+  const id = (raw ?? "").trim();
+  if (!SAFE_ID_REGEX.test(id)) {
     throw new BadRequestError("不正なアイテムIDです");
   }
   return id;
@@ -18,7 +20,7 @@ export async function GET(
   try {
     const user = await requireApiUser(request);
     const { id } = await params;
-    const item = await getUserItemById(user.id, parseId(id));
+    const item = await getUserItemById(user.id, parseItemId(id));
     if (!item) {
       throw new NotFoundError("アイテムが見つかりません");
     }
@@ -36,7 +38,7 @@ export async function PUT(
     const user = await requireApiUser(request);
     const { id } = await params;
     const body = (await request.json().catch(() => ({}))) as ItemUpdateInput;
-    const updated = await updateItem(user.id, parseId(id), body);
+    const updated = await updateItem(user.id, parseItemId(id), body);
     return NextResponse.json(updated);
   } catch (err) {
     return handleApiError(err);
@@ -50,7 +52,7 @@ export async function DELETE(
   try {
     const user = await requireApiUser(request);
     const { id } = await params;
-    await deleteItem(user.id, parseId(id));
+    await deleteItem(user.id, parseItemId(id));
     return new NextResponse(null, { status: 204 });
   } catch (err) {
     return handleApiError(err);

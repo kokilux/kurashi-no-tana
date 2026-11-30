@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { BlobAccessError, BlobNotFoundError, del, get, put } from "@vercel/blob";
 import { decryptStoreJson, encryptStoreJson } from "./crypto";
+import { isNotionConfigured, uploadImageToNotion } from "./notion";
 import { BadRequestError, type StoreData } from "./types";
 
 const STORE_BLOB_PATH = "kurashi-db/store-v1.enc";
@@ -25,7 +26,11 @@ const EXTENSION_TO_CONTENT_TYPE: Record<string, string> = {
   ".webp": "image/webp",
 };
 
-export type StorageMode = "vercel-blob" | "local-disk" | "vercel-ephemeral";
+export type StorageMode =
+  | "notion"
+  | "vercel-blob"
+  | "local-disk"
+  | "vercel-ephemeral";
 
 export function isBlobConfigured(): boolean {
   return Boolean(
@@ -35,6 +40,9 @@ export function isBlobConfigured(): boolean {
 }
 
 export function getStorageMode(): StorageMode {
+  if (isNotionConfigured()) {
+    return "notion";
+  }
   if (isBlobConfigured()) {
     return "vercel-blob";
   }
@@ -70,7 +78,9 @@ async function withBlobAccessFallback<T>(
   }
 }
 
-async function streamToBuffer(stream: ReadableStream<Uint8Array>): Promise<Buffer> {
+async function streamToBuffer(
+  stream: ReadableStream<Uint8Array>
+): Promise<Buffer> {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   while (true) {
@@ -187,7 +197,9 @@ function resolveValidatedExtension(
     if (dotIndex > 0 && dotIndex < baseName.length - 1) {
       const ext = baseName.slice(dotIndex).toLowerCase();
       if (!ALLOWED_EXTENSIONS.has(ext)) {
-        throw new BadRequestError("対応していないファイル拡張子です（JPG, PNG, GIF, WebPのみ対応）");
+        throw new BadRequestError(
+          "対応していないファイル拡張子です（JPG, PNG, GIF, WebPのみ対応）"
+        );
       }
       return ext;
     }
@@ -223,11 +235,21 @@ export async function saveImageFile(params: {
 
   const contentType = (rawContentType || "").toLowerCase().trim();
   if (!(contentType in CONTENT_TYPE_TO_EXTENSION)) {
-    throw new BadRequestError("対応していない画像形式です（JPG, PNG, GIF, WebPのみ対応）");
+    throw new BadRequestError(
+      "対応していない画像形式です（JPG, PNG, GIF, WebPのみ対応）"
+    );
   }
 
   const extension = resolveValidatedExtension(originalFilename, contentType);
   const filename = `${randomUUID()}${extension}`;
+
+  if (isNotionConfigured()) {
+    return uploadImageToNotion({
+      buffer,
+      filename,
+      contentType,
+    });
+  }
 
   if (isBlobConfigured()) {
     await withBlobAccessFallback((access) =>

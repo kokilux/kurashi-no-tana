@@ -4,29 +4,43 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { apiHeaders } from "@/lib/client-image";
+import type { StorageMode } from "@/lib/storage";
 import type { Item, SortOption } from "@/lib/types";
 
 interface ShelfViewProps {
   items: Item[];
   categories: string[];
   selectedCategory: string;
+  storageMode?: StorageMode;
 }
 
 export function ShelfView({
   items,
   categories,
   selectedCategory,
+  storageMode,
 }: ShelfViewProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortOption>("newest");
   const [importing, setImporting] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  const isNotion = storageMode === "notion";
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = q
       ? items.filter((item) =>
-          [item.name, item.category, item.salesLocation, item.maker, item.memo]
+          [
+            item.name,
+            item.category,
+            ...(item.tags ?? []),
+            item.salesLocation,
+            item.maker,
+            item.giftInfo,
+            item.memo,
+          ]
             .filter(Boolean)
             .some((val) => val!.toLowerCase().includes(q))
         )
@@ -84,6 +98,19 @@ export function ShelfView({
     }
   }
 
+  async function handleSyncNotion() {
+    setSyncing(true);
+    try {
+      await fetch("/api/notion/sync", {
+        method: "POST",
+        headers: apiHeaders(),
+      });
+      router.refresh();
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   return (
     <>
       <div className="page-header">
@@ -93,16 +120,40 @@ export function ShelfView({
             登録アイテム {items.length} 件
           </p>
         </div>
-        <Link href="/items/new" className="btn btn-primary">
-          + 新規登録
-        </Link>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          {isNotion && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={handleSyncNotion}
+              disabled={syncing}
+            >
+              {syncing ? "同期中..." : "Notionと同期"}
+            </button>
+          )}
+          {!isNotion && items.length === 0 && selectedCategory === "all" && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={handleImportSeed}
+              disabled={importing}
+            >
+              {importing
+                ? "インポート中..."
+                : "初期コレクション（84件）を取り込む"}
+            </button>
+          )}
+          <Link href="/items/new" className="btn btn-primary">
+            ＋ アイテム登録
+          </Link>
+        </div>
       </div>
 
       <div className="toolbar-row">
         <input
           type="search"
           className="search-input"
-          placeholder="名前・販売地・窯元・メモで検索..."
+          placeholder="名前・販売地・窯元・プレゼント・メモで検索..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -110,9 +161,10 @@ export function ShelfView({
           className="sort-select"
           value={sort}
           onChange={(e) => setSort(e.target.value as SortOption)}
+          aria-label="並び替え"
         >
-          <option value="newest">登録が新しい順</option>
-          <option value="oldest">登録が古い順</option>
+          <option value="newest">新しい順</option>
+          <option value="oldest">古い順</option>
           <option value="usage_desc">使用回数が多い順</option>
           <option value="price_desc">値段が高い順</option>
           <option value="price_asc">値段が安い順</option>
@@ -139,77 +191,80 @@ export function ShelfView({
 
       {filteredItems.length === 0 ? (
         <div className="empty-state">
-          <h3>
+          <h2>該当するアイテムがありません</h2>
+          <p>
             {items.length === 0
-              ? "アイテムがありません"
-              : "条件に一致するアイテムがありません"}
-          </h3>
-          <p style={{ marginBottom: "20px" }}>
-            {items.length === 0
-              ? "「新規登録」から最初の器や道具を登録するか、初期コレクションを一括インポートできます。"
-              : "検索キーワードやカテゴリを変更してみてください。"}
+              ? "お気に入りの器や暮らしの道具を登録してみましょう"
+              : "検索キーワードやカテゴリを変更してみてください"}
           </p>
           {items.length === 0 && (
             <div
               style={{
                 display: "flex",
-                justifyContent: "center",
                 gap: "12px",
+                justifyContent: "center",
                 flexWrap: "wrap",
               }}
             >
               <Link href="/items/new" className="btn btn-primary">
-                + 最初のアイテムを登録
+                最初のアイテムを登録
               </Link>
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={handleImportSeed}
-                disabled={importing}
-              >
-                {importing
-                  ? "インポート中..."
-                  : "初期コレクション（84件）をインポート"}
-              </button>
+              {!isNotion && (
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={handleImportSeed}
+                  disabled={importing}
+                >
+                  {importing
+                    ? "インポート中..."
+                    : "初期コレクション（84件）を取り込む"}
+                </button>
+              )}
             </div>
           )}
         </div>
       ) : (
         <div className="items-grid">
-          {filteredItems.map((item) => {
-            const subParts = [item.salesLocation, item.maker].filter(Boolean);
-            return (
-              <div key={item.id} className="item-card">
-                <Link href={`/items/${item.id}`}>
-                  {item.photoUrls.length === 0 ? (
-                    <div className="item-image-placeholder">
-                      <span>{item.category}</span>
-                      <span style={{ fontSize: "11px", opacity: 0.7 }}>
-                        No Image
-                      </span>
-                    </div>
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.photoUrls[0]}
-                      alt={item.name}
-                      className="item-image"
-                    />
-                  )}
-                  <div className="item-content">
-                    <h3 className="item-name">{item.name}</h3>
-                    <div className="item-submeta">
-                      {subParts.length > 0 ? subParts.join(" ・ ") : "\u00A0"}
-                    </div>
-                    <div className="item-meta">
-                      <span className="item-category">{item.category}</span>
-                      <span className="usage-count">{item.usageCount}回使用</span>
-                    </div>
+          {filteredItems.map((item) => (
+            <div key={item.id} className="item-card">
+              <Link href={`/items/${item.id}`}>
+                {item.photoUrls.length === 0 ? (
+                  <div className="item-image-placeholder">
+                    <span>{item.category}</span>
+                    <span style={{ fontSize: "11px", opacity: 0.7 }}>
+                      No Image
+                    </span>
                   </div>
-                </Link>
-              </div>
-            );
-          })}
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={item.photoUrls[0]}
+                    alt={item.name}
+                    className="item-image"
+                    loading="lazy"
+                  />
+                )}
+                <div className="item-content">
+                  <h3 className="item-name">{item.name}</h3>
+                  <div className="item-submeta">
+                    {[item.salesLocation, item.maker]
+                      .filter(Boolean)
+                      .join(" / ") || "\u00A0"}
+                  </div>
+                  <div className="item-meta">
+                    <span className="item-category">{item.category}</span>
+                    <span className="usage-count">
+                      {item.price !== null
+                        ? `¥${item.price.toLocaleString("ja-JP")} · `
+                        : ""}
+                      {item.usageCount}回使用
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            </div>
+          ))}
         </div>
       )}
     </>
