@@ -225,6 +225,30 @@ export async function getUserById(userId: number): Promise<SessionUser | null> {
 function sortItems(items: Item[], sort: SortOption = "newest"): Item[] {
   const copy = [...items];
   switch (sort) {
+    case "purchase_desc":
+      return copy.sort((a, b) => {
+        if (a.purchaseDate && b.purchaseDate) {
+          const cmp = b.purchaseDate.localeCompare(a.purchaseDate);
+          if (cmp !== 0) return cmp;
+        } else if (a.purchaseDate && !b.purchaseDate) {
+          return -1;
+        } else if (!a.purchaseDate && b.purchaseDate) {
+          return 1;
+        }
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      });
+    case "purchase_asc":
+      return copy.sort((a, b) => {
+        if (a.purchaseDate && b.purchaseDate) {
+          const cmp = a.purchaseDate.localeCompare(b.purchaseDate);
+          if (cmp !== 0) return cmp;
+        } else if (a.purchaseDate && !b.purchaseDate) {
+          return -1;
+        } else if (!a.purchaseDate && b.purchaseDate) {
+          return 1;
+        }
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      });
     case "oldest":
       return copy.sort(
         (a, b) =>

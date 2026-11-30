@@ -207,7 +207,14 @@ export function ItemDetailClient({ item, usageLogs }: ItemDetailClientProps) {
         {item.salesLocation && (
           <div className="info-row">
             <div className="info-label">販売地</div>
-            <div className="info-value">{item.salesLocation}</div>
+            <div className="info-value">
+              <Link
+                href={`/?location=${encodeURIComponent(item.salesLocation)}`}
+                style={{ color: "var(--primary)", textDecoration: "underline" }}
+              >
+                {item.salesLocation}
+              </Link>
+            </div>
           </div>
         )}
         {item.price !== null && (
@@ -228,7 +235,12 @@ export function ItemDetailClient({ item, usageLogs }: ItemDetailClientProps) {
           <div className="info-row">
             <div className="info-label">日付（Date）</div>
             <div className="info-value">
-              {formatJapaneseDate(item.purchaseDate)}
+              <Link
+                href={`/?year=${encodeURIComponent(item.purchaseDate.slice(0, 4))}`}
+                style={{ color: "var(--primary)", textDecoration: "underline" }}
+              >
+                {formatJapaneseDate(item.purchaseDate)}
+              </Link>
             </div>
           </div>
         )}
