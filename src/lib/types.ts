@@ -68,6 +68,8 @@ export interface StoreData {
 export type SortOption =
   | "newest"
   | "oldest"
+  | "purchase_desc"
+  | "purchase_asc"
   | "usage_desc"
   | "price_desc"
   | "price_asc";

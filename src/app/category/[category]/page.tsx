@@ -17,7 +17,7 @@ export default async function CategoryPage({
   const decodedCategory = decodeURIComponent(category);
 
   const [items, categories] = await Promise.all([
-    listUserItems(user.id, { category: decodedCategory }),
+    listUserItems(user.id),
     getUserCategories(user.id),
   ]);
 
