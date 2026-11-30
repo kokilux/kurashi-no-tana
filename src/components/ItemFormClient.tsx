@@ -32,10 +32,15 @@ export function ItemFormClient({
   initialItem,
 }: ItemFormClientProps) {
   const router = useRouter();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [name, setName] = useState(initialItem?.name ?? "");
   const [category, setCategory] = useState(initialItem?.category ?? "");
+  const [extraTags, setExtraTags] = useState(
+    initialItem?.tags && initialItem.tags.length > 1
+      ? initialItem.tags.slice(1).join("、")
+      : ""
+  );
   const [salesLocation, setSalesLocation] = useState(
     initialItem?.salesLocation ?? ""
   );
@@ -45,8 +50,15 @@ export function ItemFormClient({
       : ""
   );
   const [maker, setMaker] = useState(initialItem?.maker ?? "");
+  const [purchaseDate, setPurchaseDate] = useState(
+    initialItem?.purchaseDate ?? ""
+  );
+  const [isSelectShop, setIsSelectShop] = useState(
+    Boolean(initialItem?.isSelectShop)
+  );
+  const [giftInfo, setGiftInfo] = useState(initialItem?.giftInfo ?? "");
+  const [relatedUrl, setRelatedUrl] = useState(initialItem?.relatedUrl ?? "");
   const [memo, setMemo] = useState(initialItem?.memo ?? "");
-
   const [existingPhotos, setExistingPhotos] = useState<string[]>(
     initialItem?.photoUrls ?? []
   );
@@ -129,9 +141,13 @@ export function ItemFormClient({
           return;
         }
 
-        const uploadData = (await uploadRes.json()) as { photoUrl?: string };
-        if (uploadData.photoUrl) {
-          uploadedUrls.push(uploadData.photoUrl);
+        const uploadData = (await uploadRes.json()) as {
+          photoUrl?: string;
+          url?: string;
+        };
+        const resolvedUrl = uploadData.photoUrl || uploadData.url;
+        if (resolvedUrl) {
+          uploadedUrls.push(resolvedUrl);
         }
       }
 
@@ -139,12 +155,25 @@ export function ItemFormClient({
       const parsedPrice =
         trimmedPrice !== "" ? Number.parseInt(trimmedPrice, 10) : null;
 
+      const parsedExtraTags = extraTags
+        .split(/[、,・/]+/)
+        .map((t) => t.trim())
+        .filter(Boolean);
+      const tags = Array.from(
+        new Set([category.trim(), ...parsedExtraTags].filter(Boolean))
+      );
+
       const payload = {
         name,
         category,
+        tags,
         salesLocation: salesLocation.trim() || null,
         price: parsedPrice,
         maker: maker.trim() || null,
+        purchaseDate: purchaseDate.trim() || null,
+        isSelectShop,
+        giftInfo: giftInfo.trim() || null,
+        relatedUrl: relatedUrl.trim() || null,
         memo: memo.trim() || null,
         photoUrls: [...existingPhotos, ...uploadedUrls],
       };
@@ -194,7 +223,7 @@ export function ItemFormClient({
       <form onSubmit={handleSubmit}>
         <div className="form-group">
           <label className="form-label">
-            アイテム名<span className="required">*</span>
+            名前<span className="required">*</span>
           </label>
           <input
             type="text"
@@ -203,13 +232,13 @@ export function ItemFormClient({
             maxLength={255}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="例: 波佐見焼 湯呑"
+            placeholder="例: もののけ姫 / 波佐見焼 湯呑"
           />
         </div>
 
         <div className="form-group">
           <label className="form-label">
-            カテゴリ<span className="required">*</span>
+            種類（メインカテゴリ）<span className="required">*</span>
           </label>
           <input
             type="text"
@@ -219,7 +248,7 @@ export function ItemFormClient({
             maxLength={100}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            placeholder="候補から選択または自由入力（例: 小皿、湯呑、花器）"
+            placeholder="候補から選択または自由入力（例: 小皿、湯呑、オルゴール）"
           />
           <datalist id="categoryOptions">
             {categories.map((cat) => (
@@ -241,6 +270,18 @@ export function ItemFormClient({
         </div>
 
         <div className="form-group">
+          <label className="form-label">追加の種類タグ（任意・読点「、」区切り）</label>
+          <input
+            type="text"
+            className="form-input"
+            maxLength={200}
+            value={extraTags}
+            onChange={(e) => setExtraTags(e.target.value)}
+            placeholder="例: ガラス、インテリア"
+          />
+        </div>
+
+        <div className="form-group">
           <label className="form-label">販売地</label>
           <input
             type="text"
@@ -248,7 +289,7 @@ export function ItemFormClient({
             maxLength={100}
             value={salesLocation}
             onChange={(e) => setSalesLocation(e.target.value)}
-            placeholder="例: 長崎県、京都府、デンマーク"
+            placeholder="例: 北海道、長崎県、デンマーク"
           />
         </div>
 
@@ -261,19 +302,73 @@ export function ItemFormClient({
             step={1}
             value={price}
             onChange={(e) => setPrice(e.target.value)}
-            placeholder="例: 1800"
+            placeholder="例: 2530"
           />
         </div>
 
         <div className="form-group">
-          <label className="form-label">窯元・作り手</label>
+          <label className="form-label">窯元・作り手・店舗</label>
           <input
             type="text"
             className="form-input"
             maxLength={255}
             value={maker}
             onChange={(e) => setMaker(e.target.value)}
-            placeholder="例: 翁明窯元"
+            placeholder="例: 函館オルゴール堂 / 翁明窯元"
+          />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label">日付（Date / 購入日）</label>
+          <input
+            type="date"
+            className="form-input"
+            value={purchaseDate}
+            onChange={(e) => setPurchaseDate(e.target.value)}
+          />
+        </div>
+
+        <div className="form-group">
+          <label
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              cursor: "pointer",
+              fontWeight: 500,
+              fontSize: "14px",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={isSelectShop}
+              onChange={(e) => setIsSelectShop(e.target.checked)}
+              style={{ width: "16px", height: "16px" }}
+            />
+            セレクトショップで購入
+          </label>
+        </div>
+
+        <div className="form-group">
+          <label className="form-label">プレゼント</label>
+          <input
+            type="text"
+            className="form-input"
+            maxLength={255}
+            value={giftInfo}
+            onChange={(e) => setGiftInfo(e.target.value)}
+            placeholder="例: 友人からの贈り物（空欄可）"
+          />
+        </div>
+
+        <div className="form-group">
+          <label className="form-label">関連リンク</label>
+          <input
+            type="url"
+            className="form-input"
+            value={relatedUrl}
+            onChange={(e) => setRelatedUrl(e.target.value)}
+            placeholder="https://example.com"
           />
         </div>
 
@@ -284,12 +379,12 @@ export function ItemFormClient({
             maxLength={5000}
             value={memo}
             onChange={(e) => setMemo(e.target.value)}
-            placeholder="旅の思い出やプレゼントしてくれた人など自由に記入できます"
+            placeholder="旅の思い出や使い心地など自由に記入できます"
           />
         </div>
 
         <div className="form-group">
-          <label className="form-label">画像</label>
+          <label className="form-label">写真（Files &amp; media）</label>
           <div
             className={`photo-upload-section ${dragging ? "dragging" : ""}`}
             onClick={() => fileInputRef.current?.click()}

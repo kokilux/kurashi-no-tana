@@ -12,6 +12,7 @@ export default async function CategoryPage({
   params: Promise<{ category: string }>;
 }) {
   const user = await requirePageUser();
+  const storageMode = getStorageMode();
   const { category } = await params;
   const decodedCategory = decodeURIComponent(category);
 
@@ -22,12 +23,13 @@ export default async function CategoryPage({
 
   return (
     <>
-      <AppHeader user={user} storageMode={getStorageMode()} />
+      <AppHeader user={user} storageMode={storageMode} />
       <main className="main-area container">
         <ShelfView
           items={items}
           categories={categories}
           selectedCategory={decodedCategory}
+          storageMode={storageMode}
         />
       </main>
       <footer className="site-footer">

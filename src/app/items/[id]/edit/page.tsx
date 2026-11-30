@@ -7,6 +7,8 @@ import { getStorageMode } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
+const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
+
 export default async function EditItemPage({
   params,
 }: {
@@ -14,12 +16,12 @@ export default async function EditItemPage({
 }) {
   const user = await requirePageUser();
   const { id } = await params;
-  const parsedId = Number(id);
-  if (!Number.isInteger(parsedId) || parsedId <= 0) {
+  const trimmedId = (id ?? "").trim();
+  if (!SAFE_ID_REGEX.test(trimmedId)) {
     redirect("/");
   }
 
-  const item = await getUserItemById(user.id, parsedId);
+  const item = await getUserItemById(user.id, trimmedId);
   if (!item) {
     redirect("/");
   }

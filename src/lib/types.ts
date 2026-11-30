@@ -21,13 +21,19 @@ export interface SessionUser {
 }
 
 export interface Item {
-  id: number;
+  id: string;
   userId: number;
   name: string;
   category: string;
+  tags?: string[];
   salesLocation: string | null;
   price: number | null;
   maker: string | null;
+  purchaseDate?: string | null;
+  isSelectShop?: boolean;
+  giftInfo?: string | null;
+  relatedUrl?: string | null;
+  notionUrl?: string | null;
   memo: string | null;
   photoUrls: string[];
   usageCount: number;
@@ -36,8 +42,8 @@ export interface Item {
 }
 
 export interface UsageLog {
-  id: number;
-  itemId: number;
+  id: string;
+  itemId: string;
   userId: number;
   usageScene: string | null;
   usedAt: string;
@@ -59,14 +65,24 @@ export interface StoreData {
   usageLogs: UsageLog[];
 }
 
-export type SortOption = "newest" | "oldest" | "usage_desc" | "price_desc" | "price_asc";
+export type SortOption =
+  | "newest"
+  | "oldest"
+  | "usage_desc"
+  | "price_desc"
+  | "price_asc";
 
 export interface ItemCreateInput {
   name: string;
   category: string;
+  tags?: string[];
   salesLocation?: string | null;
   price?: number | null;
   maker?: string | null;
+  purchaseDate?: string | null;
+  isSelectShop?: boolean;
+  giftInfo?: string | null;
+  relatedUrl?: string | null;
   memo?: string | null;
   photoUrls?: string[];
 }
@@ -74,15 +90,20 @@ export interface ItemCreateInput {
 export interface ItemUpdateInput {
   name: string;
   category: string;
+  tags?: string[];
   salesLocation?: string | null;
   price?: number | null;
   maker?: string | null;
+  purchaseDate?: string | null;
+  isSelectShop?: boolean;
+  giftInfo?: string | null;
+  relatedUrl?: string | null;
   memo?: string | null;
   photoUrls?: string[];
 }
 
 export interface UsageLogCreateInput {
-  itemId: number;
+  itemId: string | number;
   usageScene?: string | null;
 }
 

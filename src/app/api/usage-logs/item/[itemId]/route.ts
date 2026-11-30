@@ -3,6 +3,8 @@ import { handleApiError, requireApiUser } from "@/lib/auth";
 import { listItemUsageLogs } from "@/lib/service";
 import { BadRequestError } from "@/lib/types";
 
+const SAFE_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ itemId: string }> }
@@ -10,11 +12,11 @@ export async function GET(
   try {
     const user = await requireApiUser(request);
     const { itemId } = await params;
-    const parsedId = Number(itemId);
-    if (!Number.isInteger(parsedId) || parsedId <= 0) {
+    const trimmed = (itemId ?? "").trim();
+    if (!SAFE_ID_REGEX.test(trimmed)) {
       throw new BadRequestError("不正なアイテムIDです");
     }
-    const logs = await listItemUsageLogs(user.id, parsedId);
+    const logs = await listItemUsageLogs(user.id, trimmed);
     return NextResponse.json(logs);
   } catch (err) {
     return handleApiError(err);

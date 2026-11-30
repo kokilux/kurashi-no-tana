@@ -36,18 +36,35 @@ export function AppHeader({ user, storageMode }: AppHeaderProps) {
       {storageMode === "vercel-ephemeral" && (
         <div className="storage-banner">
           <div className="container">
-            <strong>データ永続化のご案内:</strong> 現在一時モードで動作中です。Vercel
-            ダッシュボードの <strong>Storage → Create Database → Blob</strong>{" "}
-            を作成してこのプロジェクトに接続すると、データと画像が Vercel Blob
-            に永続保存されます。
+            <strong>Notion / ストレージ連携のご案内:</strong>{" "}
+            Vercel の環境変数に <code>NOTION_API_KEY</code>{" "}
+            を設定して再デプロイすると、お使いの Notion
+            データベースとリアルタイムに双方向連携します（または Vercel Blob
+            を接続して保存することも可能です）。
           </div>
         </div>
       )}
       <header className="site-header">
         <div className="container header-content">
-          <Link href="/" className="logo">
-            暮らしの棚
-          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <Link href="/" className="logo">
+              暮らしの棚
+            </Link>
+            {storageMode === "notion" && (
+              <span
+                style={{
+                  fontSize: "11px",
+                  background: "var(--surface)",
+                  border: "1px solid var(--border)",
+                  padding: "2px 8px",
+                  borderRadius: "999px",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                Notion DB 連携中
+              </span>
+            )}
+          </div>
           <nav className="nav-links">
             <Link
               href="/"
